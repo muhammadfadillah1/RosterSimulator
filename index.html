@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulasi Roster 8:2 Pro + Smart Cuti</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #1D9E75; --teal-light: #E1F5EE; --teal-border: #5DCAA5; --teal-dark: #0F6E56;
+    --coral: #D85A30; --coral-light: #FAECE7; --coral-border: #F0997B; --coral-dark: #993C1D;
+    --blue: #378ADD; --blue-light: #E6F1FB; --blue-border: #85B7EB; --blue-dark: #185FA5;
+    --amber: #BA7517; --amber-light: #FAEEDA; --amber-border: #EF9F27; --amber-dark: #854F0B;
+    --purple: #7B37DD; --purple-light: #F1E6FB; --purple-border: #B785EB; --purple-dark: #4A18A5;
+    --work-bg: #E8F0FE; --work-border: #C6D8F5; --work-dark: #1A73E8; 
+    --gray-bg: #F8F8F6; --gray-surface: #FFFFFF; --gray-border: rgba(0,0,0,0.12);
+    --text: #1a1a18; --text-secondary: #5F5E5A; --text-tertiary: #888780;
+    --radius: 10px; --radius-sm: 6px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  body { background: var(--gray-bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+  /* LAYOUT */
+  .app { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .top-bar { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+  .top-bar h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px;}
+  .top-bar p { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+  .badge-pro { background: var(--purple-light); color: var(--purple-dark); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 100px; border: 1px solid var(--purple-border); }
+
+  /* TODAY BANNER & PAYDAY */
+  .today-banner { background: var(--blue-dark); color: white; padding: 14px 20px; border-radius: var(--radius); margin-bottom: 24px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 12px rgba(24, 95, 165, 0.2);}
+  .today-banner strong { font-weight: 700; color: #FFF; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 4px;}
+  .today-banner-info { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; line-height: 1.5; }
+  .today-banner-info .sep { opacity: 0.4; }
+  .payday-badge { background: #FFD700; color: #854F0B; font-weight: 800; padding: 6px 12px; border-radius: 100px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; animation: pulse 2s infinite;}
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+  /* CONTROLS & SETTINGS */
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .panel { background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column;}
+  .panel-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
+  
+  .ctrl-group { display: flex; gap: 12px; flex-wrap: wrap; width: 100%;}
+  .ctrl { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+  .ctrl label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .ctrl input, .ctrl select { font-size: 14px; padding: 7px 10px; border: 1px solid var(--gray-border); border-radius: var(--radius-sm); background: var(--gray-surface); outline: none; cursor: pointer; color: var(--text); width: 100%;}
+  .ctrl input:focus, .ctrl select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-light); }
+  
+  .btn-primary { background: var(--blue); color: white; border: none; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: auto; }
+  .btn-primary:hover { background: var(--blue-dark); }
+
+  /* LEAVE MANAGER */
+  .leave-list { display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; padding-right: 5px;}
+  .leave-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--gray-bg); border-radius: var(--radius-sm); border: 1px solid var(--gray-border); }
+  .leave-item-info { font-size: 12px; font-weight: 500; }
+  .leave-item-info span { font-size: 10px; color: var(--text-tertiary); display: block; margin-top: 2px;}
+  .leave-item select { font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--amber-border); background: var(--amber-light); color: var(--amber-dark); font-weight: 600; cursor: pointer;}
+  
+  /* AI SUGGESTION BOX */
+  .ai-box { background: var(--blue-light); border: 1px solid var(--blue-border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; }
+  .ai-title { font-size: 13px; font-weight: 700; color: var(--blue-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .ai-list { display: flex; flex-direction: column; gap: 8px; }
+  .ai-item { font-size: 12px; line-height: 1.5; color: var(--blue-dark); background: rgba(255,255,255,0.6); padding: 10px 12px; border-radius: var(--radius-sm); }
+  .ai-item strong { color: var(--blue-dark); font-weight: 700; }
+
+  /* STATS */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .stat { background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+  .stat.highlight { background: var(--teal-light); border-color: var(--teal-border); }
+  .stat.highlight .stat-value { color: var(--teal-dark); }
+  .stat.highlight .stat-label, .stat.highlight .stat-sub { color: var(--teal-dark); opacity: 0.8; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius); padding: 5px; width: fit-content; flex-wrap: wrap;}
+  .tab { padding: 6px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text-secondary); transition: all 0.15s; }
+  .tab.active { background: var(--text); color: #fff; }
+  .tab:hover:not(.active) { background: var(--gray-bg); color: var(--text); }
+
+  /* CALENDAR TAB */
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .cal-nav h2 { font-size: 16px; font-weight: 600; }
+  .nav-btn { background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius-sm); width: 32px; height: 32px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .cal-wrap { background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius); padding: 16px; }
+  .cal-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
+  .cal-header div { text-align: center; font-size: 11px; font-weight: 600; color: var(--text-secondary); padding: 4px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  
+  .day { border-radius: var(--radius-sm); padding: 6px 5px; min-height: 70px; border: 0.5px solid var(--gray-border); position: relative; display: flex; flex-direction: column; gap: 2px;}
+  .day.empty { border: none; background: transparent; }
+  .day.work { background: var(--work-bg); border-color: var(--work-border); } 
+  .day.off { background: var(--teal-light); border-color: var(--teal-border); }
+  .day.leave { background: var(--amber-light); border-color: var(--amber-border); }
+  .day.today-ring { outline: 2px solid var(--coral); outline-offset: 1px; box-shadow: 0 0 8px rgba(216,90,48,0.4); z-index: 1;}
+  .day.has-event { border-bottom: 2.5px solid var(--coral); }
+  
+  .day-num { font-size: 13px; font-weight: 600; color: var(--text); }
+  .day.work .day-num { color: var(--work-dark); }
+  .day.off .day-num { color: var(--teal-dark); }
+  .day.leave .day-num { color: var(--amber-dark); }
+  
+  .day-status { font-size: 9px; color: var(--text-tertiary); font-weight: 600;}
+  .day.work .day-status { color: var(--work-dark); opacity: 0.7;}
+  .day.off .day-status { color: var(--teal); }
+  .day.leave .day-status { color: var(--amber-dark); }
+  
+  .day-evt { font-size: 8.5px; color: var(--coral-dark); margin-top: auto; line-height: 1.2; font-weight: 600; background: var(--coral-light); padding: 3px 4px; border-radius: 3px;}
+  .day-evt.custom-evt { background: var(--purple-light); color: var(--purple-dark); }
+  .day-payday { font-size: 8.5px; color: #854F0B; background: #FFD700; padding: 3px 4px; border-radius: 3px; font-weight: 700; margin-top: 2px;}
+  
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--gray-border); }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); }
+  .leg-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* LIST TAB (DAFTAR LIBUR) */
+  .range-info { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.4;}
+  .off-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+  .off-chip { background: var(--teal-light); border: 0.5px solid var(--teal-border); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .off-chip.leave-chip { background: var(--amber-light); border-color: var(--amber-border); }
+  .off-chip .oc-date { font-size: 13px; font-weight: 600; color: var(--teal-dark); }
+  .off-chip.leave-chip .oc-date { color: var(--amber-dark); }
+  .off-chip .oc-day { font-size: 10px; color: var(--teal); margin-top: 1px; }
+  .off-chip.leave-chip .oc-day { color: var(--amber-dark); }
+  .off-chip .oc-evt { font-size: 10px; color: var(--coral-dark); margin-top: 4px; font-weight: 600; }
+  .off-chip .oc-leave { font-size: 10px; color: var(--amber-dark); margin-top: 4px; font-weight: 600; }
+
+  /* UPCOMING TAB (MOMEN PENTING) */
+  .up-list { display: flex; flex-direction: column; gap: 8px; }
+  .up-item { display: flex; align-items: center; gap: 14px; background: var(--gray-surface); border: 0.5px solid var(--gray-border); border-radius: var(--radius); padding: 12px 16px; }
+  .up-item.off-day { border-left: 3px solid var(--teal); }
+  .up-item.leave-day { border-left: 3px solid var(--amber); }
+  .up-item.work-day { border-left: 3px solid var(--work-dark); }
+  .up-date { font-size: 12px; font-weight: 600; color: var(--text-secondary); min-width: 90px; line-height: 1.5; }
+  .up-date span { font-size: 10px; font-weight: 400; color: var(--text-tertiary); display: block; }
+  .up-event { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 100px; text-align: center;}
+  .badge.off { background: var(--teal-light); color: var(--teal-dark); border: 1px solid var(--teal-border); }
+  .badge.leave { background: var(--amber-light); color: var(--amber-dark); border: 1px solid var(--amber-border); }
+  .badge.work { background: var(--work-bg); color: var(--work-dark); border: 1px solid var(--work-border); }
+
+  @media (max-width: 768px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .day { min-height: 60px; padding: 4px; }
+    .day-status { display: none; }
+    .today-banner { flex-direction: column; align-items: flex-start;}
+    .today-banner-info .sep { display: none; }
+    .tabs { justify-content: stretch; width: 100%;}
+    .tab { flex: 1; text-align: center; padding: 8px; font-size: 12px;}
+    .up-item { flex-direction: column; align-items: flex-start; gap: 8px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top-bar">
+    <div>
+      <h1>🗓️ Simulasi Roster <span class="badge-pro">PRO VERSION</span></h1>
+      <p>8 minggu kerja (56 hari) + Libur 14 hari + Ekstra Cuti Tahunan</p>
+    </div>
+  </div>
+
+  <div class="today-banner" id="todayBanner"></div>
+
+  <div class="grid-3">
+    <div class="panel">
+      <div class="panel-title">Pengaturan Dasar</div>
+      <div class="ctrl-group">
+        <div class="ctrl">
+          <label>Mulai Siklus 1</label>
+          <input type="date" id="startDate" />
+        </div>
+        <div class="ctrl">
+          <label>Tampilkan ke depan</label>
+          <select id="monthRange">
+            <option value="6">6 bulan</option>
+            <option value="12" selected>12 bulan</option>
+            <option value="24">24 bulan</option>
+            <option value="36">36 bulan</option>
+          </select>
+        </div>
+      </div>
+      <p style="font-size: 11px; color: var(--text-tertiary); margin-top: 12px; line-height: 1.4;">
+        Ubah tanggal untuk me-reset kalender. Penambahan cuti akan menggeser siklus berikutnya.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Tambahin Momen Sendiri</div>
+      <div class="ctrl-group" style="margin-bottom: 12px;">
+        <div class="ctrl" style="flex: 2;">
+          <label>Nama Momen</label>
+          <input type="text" id="customEventName" placeholder="Contoh: Konser, Jadian..." />
+        </div>
+        <div class="ctrl" style="flex: 1.5;">
+          <label>Tanggal</label>
+          <input type="date" id="customEventDate" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addCustomEvent()">+ Masukin ke Jadwal</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Manajemen Cuti 
+        <span id="leaveCounter" style="font-size:11px; background:var(--amber-light); color:var(--amber-dark); padding:3px 8px; border-radius:10px;">Terpakai: 0/12 Hari</span>
+      </div>
+      <div class="leave-list" id="leaveList"></div>
+    </div>
+  </div>
+
+  <div class="ai-box" id="aiBox">
+    <div class="ai-title">🤖 Saran Cuti Pintar (AI Insights)</div>
+    <div class="ai-list" id="aiList">
+      Menganalisis jadwal untuk mengejar hari raya...
+    </div>
+  </div>
+
+  <div class="stats" id="statsBox"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calendar')" id="tab-calendar">Kalender</button>
+    <button class="tab" onclick="switchTab('list')" id="tab-list">Daftar Libur</button>
+    <button class="tab" onclick="switchTab('upcoming')" id="tab-upcoming">Momen Penting</button>
+  </div>
+
+  <div id="view-calendar">
+    <div class="cal-nav">
+      <button class="nav-btn" onclick="prevMonth()">‹</button>
+      <h2 id="monthLabel"></h2>
+      <button class="nav-btn" onclick="nextMonth()">›</button>
+    </div>
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--work-bg);border:1px solid var(--work-border)"></div>Kerja</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--teal-light);border:1px solid var(--teal-border)"></div>Libur Roster</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--amber-light);border:1px solid var(--amber-border)"></div>Cuti Tambahan</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--gray-surface);border-bottom:2.5px solid var(--coral)"></div>Momen Penting</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#FFD700;"></div>Gajian (Tgl 25)</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-list" style="display:none">
+    <div class="range-info" id="listRangeInfo"></div>
+    <div class="off-grid" id="daysOffList"></div>
+  </div>
+
+  <div id="view-upcoming" style="display:none">
+    <div class="range-info" id="upRangeInfo"></div>
+    <div class="up-list" id="upcomingList"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA HARI LIBUR NASIONAL ──────────────────────────────────────────────
+let EVENTS = {
+  "2025-01-01": "Tahun Baru 2025", "2025-01-27": "Isra Mi'raj", "2025-01-29": "Tahun Baru Imlek", "2025-03-29": "Hari Raya Nyepi", "2025-03-31": "Idul Fitri 1446 H", "2025-04-01": "Idul Fitri 1446 H", "2025-04-18": "Wafat Isa Almasih", "2025-05-01": "Hari Buruh", "2025-05-12": "Hari Raya Waisak", "2025-05-29": "Kenaikan Isa Almasih", "2025-06-01": "Hari Lahir Pancasila", "2025-06-06": "Idul Adha 1446 H", "2025-06-27": "Tahun Baru Islam", "2025-08-17": "HUT Kemerdekaan RI", "2025-09-05": "Maulid Nabi", "2025-10-01": "Hari Kesaktian Pancasila", "2025-12-25": "Hari Raya Natal",
+  "2026-01-01": "Tahun Baru 2026", "2026-01-17": "Tahun Baru Imlek", "2026-02-17": "Isra Mi'raj", "2026-03-19": "Idul Fitri 1447 H", "2026-03-20": "Idul Fitri 1447 H", "2026-03-22": "Hari Raya Nyepi", "2026-04-03": "Wafat Isa Almasih", "2026-05-01": "Hari Buruh", "2026-05-14": "Kenaikan Isa Almasih", "2026-05-17": "Hari Raya Waisak", "2026-05-26": "Idul Adha 1447 H", "2026-06-01": "Hari Lahir Pancasila", "2026-06-17": "Tahun Baru Islam", "2026-08-17": "HUT Kemerdekaan RI", "2026-09-25": "Maulid Nabi", "2026-10-01": "Hari Kesaktian Pancasila", "2026-12-25": "Hari Raya Natal",
+  "2027-01-01": "Tahun Baru 2027", "2027-02-06": "Tahun Baru Imlek", "2027-03-08": "Hari Raya Nyepi", "2027-03-09": "Idul Fitri 1448 H", "2027-05-15": "Idul Adha 1448 H", "2027-08-17": "HUT Kemerdekaan RI", "2027-10-01": "Hari Kesaktian Pancasila", "2027-12-25": "Hari Raya Natal",
+};
+
+let TARGET_HOLIDAYS = [
+  { date: "2025-01-29", name: "Tahun Baru Imlek 2025", isCustom: false },
+  { date: "2025-03-31", name: "Idul Fitri 2025", isCustom: false },
+  { date: "2025-05-12", name: "Hari Raya Waisak 2025", isCustom: false },
+  { date: "2025-06-06", name: "Idul Adha 2025", isCustom: false },
+  { date: "2025-12-25", name: "Hari Raya Natal 2025", isCustom: false },
+  { date: "2026-01-17", name: "Tahun Baru Imlek 2026", isCustom: false },
+  { date: "2026-03-19", name: "Idul Fitri 2026", isCustom: false },
+  { date: "2026-03-22", name: "Hari Raya Nyepi 2026", isCustom: false },
+  { date: "2026-05-17", name: "Hari Raya Waisak 2026", isCustom: false },
+  { date: "2026-05-26", name: "Idul Adha 2026", isCustom: false },
+  { date: "2026-12-25", name: "Hari Raya Natal 2026", isCustom: false },
+  { date: "2027-02-06", name: "Tahun Baru Imlek 2027", isCustom: false },
+  { date: "2027-03-08", name: "Hari Raya Nyepi 2027", isCustom: false },
+  { date: "2027-03-09", name: "Idul Fitri 2027", isCustom: false },
+  { date: "2027-05-15", name: "Idul Adha 2027", isCustom: false },
+  { date: "2027-12-25", name: "Hari Raya Natal 2027", isCustom: false }
+];
+
+const MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const DAYS_ID   = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+// State
+let startDate = null;
+let viewYear, viewMonth;
+let leaveData = [0,0,0,0,0,0,0,0,0,0];
+let cycleMap = [];
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+function toKey(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function addDays(date, days) { const result = new Date(date); result.setDate(result.getDate() + days); return result; }
+function getEvent(d) { return EVENTS[toKey(d)] || null; }
+function isCustomEvent(d) { 
+  let key = toKey(d);
+  let target = TARGET_HOLIDAYS.find(t => t.date === key);
+  return target ? target.isCustom : false;
+}
+function fmtDateShort(d) { return d.getDate() + ' ' + MONTHS_ID[d.getMonth()].substring(0,3) + ' ' + d.getFullYear().toString().substring(2); }
+function fmtDateLong(d) { return d.getDate() + ' ' + MONTHS_ID[d.getMonth()] + ' ' + d.getFullYear(); }
+function getRangeEnd() {
+  const months = parseInt(document.getElementById('monthRange').value);
+  const end = new Date(); end.setHours(0,0,0,0);
+  end.setMonth(end.getMonth() + months);
+  return end;
+}
+
+// ─── CUSTOM EVENT HANDLER ───────────────────────────────────────────────────
+function addCustomEvent() {
+  const nameInput = document.getElementById('customEventName');
+  const dateInput = document.getElementById('customEventDate');
+  
+  if(!nameInput.value || !dateInput.value) {
+    alert('Isi nama momen dan tanggalnya dulu bre!');
+    return;
+  }
+  
+  const d = new Date(dateInput.value + 'T00:00:00');
+  const key = toKey(d);
+  
+  EVENTS[key] = nameInput.value;
+  
+  // Cek kalau udah ada di array target, update. Kalo gaada, push.
+  const existingIndex = TARGET_HOLIDAYS.findIndex(t => t.date === key);
+  if(existingIndex > -1) {
+    TARGET_HOLIDAYS[existingIndex] = { date: key, name: nameInput.value, isCustom: true };
+  } else {
+    TARGET_HOLIDAYS.push({ date: key, name: nameInput.value, isCustom: true });
+  }
+
+  nameInput.value = '';
+  dateInput.value = '';
+  alert('Mantap! Momen lu udah masuk sistem.');
+  renderAllViews();
+}
+
+// ─── ENGINE: GENERATE CYCLES ────────────────────────────────────────────────
+function generateCycles() {
+  cycleMap = [];
+  if (!startDate) return;
+  let currentStart = new Date(startDate);
+  for (let i = 0; i < 10; i++) {
+    let workDays = 56, rosterOffDays = 14, extraLeave = leaveData[i] || 0;
+    let endWork = addDays(currentStart, workDays - 1);
+    let startOff = addDays(currentStart, workDays);
+    let endOff = addDays(startOff, rosterOffDays - 1);
+    let startLeave = null, endLeave = null;
+    
+    if (extraLeave > 0) {
+      startLeave = addDays(endOff, 1);
+      endLeave = addDays(startLeave, extraLeave - 1);
+    }
+    cycleMap.push({ index: i + 1, startWork: currentStart, endWork: endWork, startOff: startOff, endOff: endOff, startLeave: startLeave, endLeave: endLeave });
+    currentStart = addDays(currentStart, workDays + rosterOffDays + extraLeave);
+  }
+}
+
+function getDayType(date) {
+  const t = date.getTime();
+  for (let c of cycleMap) {
+    if (t >= c.startWork.getTime() && t <= c.endWork.getTime()) return { type: 'work', cycle: c.index };
+    if (t >= c.startOff.getTime() && t <= c.endOff.getTime()) return { type: 'off', cycle: c.index };
+    if (c.startLeave && t >= c.startLeave.getTime() && t <= c.endLeave.getTime()) return { type: 'leave', cycle: c.index };
+  }
+  return { type: 'unknown', cycle: 0 };
+}
+
+// ─── TAB NAVIGATION ─────────────────────────────────────────────────────────
+function switchTab(tab) {
+  ['calendar','list','upcoming'].forEach(t => {
+    document.getElementById('view-'+t).style.display = t===tab ? '' : 'none';
+    const btn = document.getElementById('tab-'+t);
+    btn.className = 'tab' + (t===tab ? ' active' : '');
+  });
+}
+
+// ─── COMPONENT: BANNER NOTIFIKASI ───────────────────────────────────────────
+function renderTodayBanner() {
+  const today = new Date();
+  const rawTodayDate = today.getDate();
+  today.setHours(0,0,0,0); 
+
+  const totalUsed = leaveData.reduce((a, b) => a + b, 0);
+  const sisaCuti = 12 - totalUsed;
+  
+  let daysUntilOff = 0;
+  let isCurrentlyOff = false;
+  let hasValidSchedule = false;
+
+  for (let c of cycleMap) {
+    let endOfAllOff = c.endLeave ? c.endLeave : c.endOff;
+    if (endOfAllOff >= today) {
+      hasValidSchedule = true;
+      if (today >= c.startOff && today <= endOfAllOff) isCurrentlyOff = true;
+      else if (today < c.startOff) daysUntilOff = Math.round((c.startOff - today) / 86400000);
+      break;
+    }
+  }
+
+  let countdownHtml = hasValidSchedule 
+    ? (isCurrentlyOff ? `<span style="color:#FFD700;">🏖️ <strong>Lagi Libur Bre! Enjoy!</strong></span>` : `⏳ Menuju libur: <strong>${daysUntilOff} hari lagi</strong>`)
+    : `Kalender kelewat batas!`;
+
+  let paydayMsg = rawTodayDate === 25 ? `<span class="payday-badge">🤑 Gajian Cair Bre!</span>` : "";
+
+  document.getElementById('todayBanner').innerHTML = `
+    <div class="today-banner-info">
+      <span>Hari ini: <strong>${fmtDateLong(new Date())}</strong></span><span class="sep">|</span>
+      <span>Sisa cuti: <strong>${sisaCuti < 0 ? 0 : sisaCuti} hari</strong></span><span class="sep">|</span>
+      <span>${countdownHtml}</span>
+    </div>
+    ${paydayMsg}
+  `;
+}
+
+// ─── COMPONENT: AI ASSISTANT (DIBATASI 3, LOGIKA CICILAN CUTI FIX) ──────────
+function runAIAssistant() {
+  const aiList = document.getElementById('aiList');
+  aiList.innerHTML = '';
+  
+  let totalLeaveUsed = leaveData.reduce((a, b) => a + b, 0);
+  const endRange = getRangeEnd();
+  const today = new Date(); today.setHours(0,0,0,0);
+  
+  // Filter & Urutkan momen yang masuk range
+  let upcomingTargets = TARGET_HOLIDAYS.filter(h => {
+    let d = new Date(h.date + "T00:00:00");
+    return d >= today && d <= endRange;
+  }).sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  // Cuma ambil maksimal 3 teratas
+  let top3Targets = upcomingTargets.slice(0, 3);
+
+  top3Targets.forEach(holiday => {
+    let targetDate = new Date(holiday.date + "T00:00:00");
+    let targetTime = targetDate.getTime();
+    let currentStatus = getDayType(targetDate);
+    let icon = holiday.isCustom ? "🎯" : "🌟"; // Beda icon buat momen custom
+    
+    // Skenario 1: Pas jatuh di hari libur
+    if (currentStatus.type === 'off' || currentStatus.type === 'leave') {
+      aiList.innerHTML += `<div class="ai-item">✅ <strong>${icon} ${holiday.name} (${fmtDateShort(targetDate)})</strong> aman bre! Lo pas lagi libur di Siklus ${currentStatus.cycle}.</div>`;
+      return;
+    }
+
+    // Skenario 2: Hari kerja, cari selisih libur sebelumnya
+    let closestDiff = Infinity;
+    let closestCycle = 1;
+
+    for (let i = 0; i < cycleMap.length; i++) {
+      let c = cycleMap[i];
+      let endOfAllOff = c.endLeave ? c.endLeave : c.endOff;
+      
+      if (targetTime > endOfAllOff.getTime()) {
+         let diff = Math.round((targetTime - endOfAllOff.getTime()) / 86400000);
+         if (diff < closestDiff) {
+            closestDiff = diff;
+            closestCycle = c.index;
+         }
+      }
+    }
+
+    if (closestDiff > 0) {
+      let strategyHtml = "";
+      
+      if (closestDiff <= 4) {
+        strategyHtml = `Cukup ambil ekstra cuti <strong>${closestDiff} hari</strong> di Siklus ${closestCycle} atau sebelumnya.`;
+      } else {
+        let cyclesNeeded = Math.ceil(closestDiff / 4);
+        strategyHtml = `Karena mentok 4 hari/siklus, lo mesti <strong>nyicil</strong> total ${closestDiff} hari dari ${cyclesNeeded} siklus sebelumnya (contoh: 4 hari + 4 hari...).`;
+      }
+
+      let warningHtml = (totalLeaveUsed + closestDiff > 12) ? ` <span style="color:var(--coral-dark);">⚠️ (Sisa cuti tahunan lo kurang buat ngejar ini)</span>` : ``;
+
+      aiList.innerHTML += `<div class="ai-item">💡 <strong>${icon} ${holiday.name} (${fmtDateShort(targetDate)})</strong>: Lo butuh geser jadwal libur sebanyak <strong>${closestDiff} hari</strong>. ${strategyHtml}${warningHtml}</div>`;
+    }
+  });
+
+  if (top3Targets.length === 0) {
+    aiList.innerHTML = `<div class="ai-item" style="color:var(--text-secondary)">Belum ada momen terdekat dalam rentang waktu kalender lu nih. Tambahin momen lu sendiri di atas!</div>`;
+  }
+}
+
+// ─── RENDERERS ──────────────────────────────────────────────────────────────
+function renderAllViews() {
+  generateCycles();       
+  renderLeaveManager();   
+  renderCalendar();
+  renderOffList();
+  renderUpcoming();
+  renderStats();
+  renderTodayBanner();
+  runAIAssistant();
+}
+
+function renderLeaveManager() {
+  const list = document.getElementById('leaveList');
+  list.innerHTML = '';
+  let totalUsed = 0;
+  
+  cycleMap.slice(0, 6).forEach((c, i) => { 
+    totalUsed += leaveData[i];
+    const div = document.createElement('div');
+    div.className = 'leave-item';
+    const info = document.createElement('div');
+    info.className = 'leave-item-info';
+    info.innerHTML = `Siklus ${c.index} <span>(${fmtDateShort(c.startWork)} - ${fmtDateShort(c.endWork)})</span>`;
+    
+    const select = document.createElement('select');
+    [0,1,2,3,4].forEach(val => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.text = val === 0 ? '- Tanpa Cuti -' : `+ ${val} Hari Cuti`;
+      select.appendChild(opt);
+    });
+    select.value = leaveData[i];
+    
+    select.addEventListener('change', (e) => {
+      leaveData[i] = parseInt(e.target.value);
+      renderAllViews(); 
+    });
+    
+    div.appendChild(info); 
+    div.appendChild(select); 
+    list.appendChild(div);
+  });
+  
+  document.getElementById('leaveCounter').textContent = `Terpakai: ${totalUsed} / 12 Hari`;
+  document.getElementById('leaveCounter').style.background = totalUsed > 12 ? 'red' : 'var(--amber-light)';
+  document.getElementById('leaveCounter').style.color = totalUsed > 12 ? 'white' : 'var(--amber-dark)';
+}
+
+function renderCalendar() {
+  if (!startDate) return;
+  document.getElementById('monthLabel').textContent = MONTHS_ID[viewMonth] + ' ' + viewYear;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  
+  const today = new Date(); today.setHours(0,0,0,0);
+  const first = new Date(viewYear, viewMonth, 1);
+  const startDow = first.getDay();
+  
+  for (let i = 0; i < startDow; i++) {
+    const e = document.createElement('div'); e.className='day empty'; grid.appendChild(e);
+  }
+  
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  for (let d = 1; d <= dim; d++) {
+    const date = new Date(viewYear, viewMonth, d); date.setHours(0,0,0,0);
+    const dayStatus = getDayType(date);
+    const evt = getEvent(date);
+    const customCls = isCustomEvent(date) ? 'custom-evt' : '';
+    
+    const div = document.createElement('div');
+    let cls = 'day ' + dayStatus.type;
+    if (toKey(date) === toKey(today)) cls += ' today-ring';
+    if (evt) cls += ' has-event';
+    div.className = cls;
+    
+    let label = dayStatus.type === 'work' ? '↗ Kerja' : (dayStatus.type === 'off' ? '☀ Roster' : '⭐ Cuti');
+    div.innerHTML = `
+      <div class="day-num">${d}</div>
+      <div class="day-status">${label}</div>
+      ${evt ? `<div class="day-evt ${customCls}">${evt}</div>` : ''}
+      ${d === 25 ? `<div class="day-payday">💰 Gajian</div>` : ''}
+    `;
+    grid.appendChild(div);
+  }
+}
+function prevMonth() { viewMonth--; if (viewMonth<0){viewMonth=11;viewYear--;} renderCalendar(); }
+function nextMonth() { viewMonth++; if (viewMonth>11){viewMonth=0;viewYear++;} renderCalendar(); }
+
+// TAB: DAFTAR LIBUR
+function renderOffList() {
+  const end = getRangeEnd();
+  const months = document.getElementById('monthRange').value;
+  document.getElementById('listRangeInfo').innerHTML = `Semua jadwal libur (Roster & Cuti) dalam <strong>${months} bulan ke depan</strong>`;
+  
+  const list = document.getElementById('daysOffList');
+  list.innerHTML = '';
+  
+  let cur = new Date(); cur.setHours(0,0,0,0);
+  while (cur <= end) {
+    const dayType = getDayType(cur).type;
+    if (dayType === 'off' || dayType === 'leave') {
+      const evt = getEvent(cur);
+      const chip = document.createElement('div');
+      chip.className = 'off-chip' + (dayType === 'leave' ? ' leave-chip' : '');
+      chip.innerHTML = `
+        <div class="oc-date">${cur.getDate()} ${MONTHS_ID[cur.getMonth()]} ${cur.getFullYear()}</div>
+        <div class="oc-day">${DAYS_ID[cur.getDay()]}</div>
+        ${evt ? `<div class="oc-evt">🎉 ${evt}</div>` : ''}
+        ${dayType === 'leave' ? `<div class="oc-leave">⭐ Ekstra Cuti Tahunan</div>` : ''}
+      `;
+      list.appendChild(chip);
+    }
+    cur.setDate(cur.getDate()+1);
+  }
+}
+
+// TAB: MOMEN PENTING
+function renderUpcoming() {
+  const end = getRangeEnd();
+  const months = document.getElementById('monthRange').value;
+  document.getElementById('upRangeInfo').innerHTML = `Status jadwal lo pada hari momen penting (termasuk yg lo tambahin) dalam <strong>${months} bulan ke depan</strong>`;
+  
+  const upList = document.getElementById('upcomingList');
+  upList.innerHTML = '';
+  
+  const today = new Date(); today.setHours(0,0,0,0);
+  Object.keys(EVENTS).sort().forEach(k => {
+    const d = new Date(k + 'T00:00:00');
+    if (d >= today && d <= end) {
+      const dayType = getDayType(d).type;
+      const item = document.createElement('div');
+      
+      let badgeHtml = '';
+      if (dayType === 'off') {
+        item.className = 'up-item off-day';
+        badgeHtml = `<span class="badge off">✓ Lo Libur Roster!</span>`;
+      } else if (dayType === 'leave') {
+        item.className = 'up-item leave-day';
+        badgeHtml = `<span class="badge leave">⭐ Lo Cuti Tahunan!</span>`;
+      } else {
+        item.className = 'up-item work-day';
+        badgeHtml = `<span class="badge work">↗ Yah Lo Lagi Kerja</span>`;
+      }
+      
+      item.innerHTML = `
+        <div class="up-date">${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}<span>${DAYS_ID[d.getDay()]}</span></div>
+        <div class="up-event">${EVENTS[k]}</div>
+        ${badgeHtml}
+      `;
+      upList.appendChild(item);
+    }
+  });
+}
+
+function renderStats() {
+  if(cycleMap.length === 0) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  let nextOffStart = null, nextOffEnd = null;
+  
+  for(let c of cycleMap) {
+    if (c.endOff >= today) {
+      nextOffStart = c.startOff;
+      nextOffEnd = c.endLeave ? c.endLeave : c.endOff;
+      break;
+    }
+  }
+
+  const daysUntil = nextOffStart ? Math.round((nextOffStart - today) / 86400000) : 0;
+  const totalDaysOff = nextOffStart ? Math.round((nextOffEnd - nextOffStart) / 86400000) + 1 : 0;
+
+  document.getElementById('statsBox').innerHTML = `
+    <div class="stat highlight">
+      <div class="stat-label">Liburan Berikutnya</div>
+      <div class="stat-value" style="font-size:16px; margin-top:4px;">${fmtDateShort(nextOffStart)}</div>
+      <div class="stat-sub">${daysUntil > 0 ? daysUntil + ' hari lagi kerja!' : 'Sedang libur!'}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Durasi Libur Nanti</div>
+      <div class="stat-value">${totalDaysOff} <span style="font-size:12px; font-weight:400">Hari</span></div>
+      <div class="stat-sub">Termasuk tambahan cuti</div>
+    </div>
+  `;
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  const today = new Date();
+  const input = document.getElementById('startDate');
+  
+  // Default ke 24 Mei 2026, tp bs diubah user
+  input.value = "2026-05-24"; 
+  startDate = new Date("2026-05-24T00:00:00");
+  
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+  
+  renderAllViews(); 
+}
+
+document.getElementById('startDate').addEventListener('change', e => {
+  if (e.target.value) {
+    startDate = new Date(e.target.value + 'T00:00:00');
+    leaveData = [0,0,0,0,0,0,0,0,0,0];
+    renderAllViews();
+  }
+});
+
+document.getElementById('monthRange').addEventListener('change', e => {
+  renderAllViews(); 
+});
+
+init();
+</script>
+</body>
+</html>
